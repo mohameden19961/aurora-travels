@@ -2,8 +2,8 @@ require('dotenv').config();
 
 const express = require('express');
 const nodemailer = require('nodemailer');
-const { buildTripPlannerEmail } = require('./email-template');
-const { saveTripRequest } = require('./db');
+const { buildTripPlannerEmail, buildAdminEmail } = require('./email-template');
+const { saveTripRequest, listTripRequests, getTripRequest, saveAdminEmail } = require('./db');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -58,6 +58,45 @@ app.post('/api/trip-planner', async (req, res) => {
       ok: false,
       message: 'We could not send your request right now. Please try again in a moment.',
     });
+  }
+});
+
+app.get('/api/admin/requests', (_req, res) => {
+  res.json({ ok: true, requests: listTripRequests() });
+});
+
+app.post('/api/admin/send-email', async (req, res) => {
+  const { requestId, subject, message } = req.body || {};
+
+  const request = getTripRequest(Number(requestId));
+  if (!request) {
+    return res.status(404).json({ ok: false, message: 'Voyageur introuvable dans la base de données.' });
+  }
+  if (!String(subject || '').trim() || !String(message || '').trim()) {
+    return res.status(400).json({ ok: false, message: 'Renseignez un objet et un message.' });
+  }
+
+  const template = buildAdminEmail({ name: request.name, subject: String(subject).trim(), message: String(message).trim() });
+
+  try {
+    await transporter.sendMail({
+      from: `"Aurora Travels" <${process.env.GMAIL_USER}>`,
+      to: request.email,
+      replyTo: process.env.GMAIL_USER,
+      subject: template.subject,
+      text: template.text,
+      html: template.html,
+    });
+    const id = saveAdminEmail({
+      requestId: request.id,
+      recipient: request.email,
+      subject: template.subject,
+      message: String(message).trim(),
+    });
+    return res.json({ ok: true, id, message: `Email envoyé à ${request.email}.` });
+  } catch (error) {
+    console.error('Admin mail delivery failed:', error.message);
+    return res.status(502).json({ ok: false, message: "L'envoi a échoué. Réessayez dans un instant." });
   }
 });
 

@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aurora — Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="aurora" aria-hidden="true">
+    <span class="orb orb-1"></span>
+    <span class="orb orb-2"></span>
+    <span class="orb orb-3"></span>
+    <span class="orb orb-4"></span>
+    <span class="stars"></span>
+  </div>
+
+  <main class="form-page">
+    <form class="admin-panel" id="adminForm" novalidate>
+      <div class="form-head">
+        <p class="section-label">Espace admin</p>
+        <h1>Écrivez à vos<br /><span class="gradient-text">voyageurs.</span></h1>
+        <p class="form-intro">Choisissez un email enregistré dans la base de données, composez votre message et envoyez-le avec le style Aurora.</p>
+        <div class="form-points"><span id="requestCount">0 demandes</span><a href="/" class="admin-link">Voir le formulaire →</a></div>
+      </div>
+
+      <div class="fields">
+        <label class="p-field full">
+          <span>Destinataire (depuis la base de données)</span>
+          <select id="recipientSelect" name="requestId" required>
+            <option value="">Chargement des voyageurs…</option>
+          </select>
+        </label>
+
+        <div class="preview-card full" id="previewCard" hidden>
+          <p class="preview-label">Demande sélectionnée</p>
+          <div class="preview-grid">
+            <div><small>Nom</small><strong id="previewName">—</strong></div>
+            <div><small>Email</small><strong id="previewEmail">—</strong></div>
+            <div><small>Destination</small><strong id="previewDestination">—</strong></div>
+            <div><small>Mois · Voyageurs</small><strong id="previewTrip">—</strong></div>
+          </div>
+          <p class="preview-idea" id="previewIdea"></p>
+        </div>
+
+        <label class="p-field full">
+          <span>Objet</span>
+          <input type="text" name="subject" id="subjectInput" value="Votre projet de voyage avec Aurora" required />
+        </label>
+
+        <label class="p-field full">
+          <span>Message</span>
+          <textarea name="message" id="messageInput" rows="7" required placeholder="Bonjour…"></textarea>
+        </label>
+
+        <button class="btn btn-primary full submit-btn" type="submit" id="sendBtn">Envoyer l'email <span aria-hidden="true">→</span></button>
+        <p class="form-status" id="adminStatus" role="status" aria-live="polite"></p>
+      </div>
+    </form>
+  </main>
+
+  <script src="admin.js"></script>
+</body>
+</html>

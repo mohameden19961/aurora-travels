@@ -17,6 +17,15 @@ db.exec(`
     travelers TEXT NOT NULL,
     idea TEXT,
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+
+  CREATE TABLE IF NOT EXISTS admin_emails (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    request_id INTEGER,
+    recipient TEXT NOT NULL,
+    subject TEXT NOT NULL,
+    message TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
   )
 `);
 
@@ -30,4 +39,25 @@ const saveTripRequest = ({ name, email, destination, month, travelers, idea }) =
   return Number(result.lastInsertRowid);
 };
 
-module.exports = { db, saveTripRequest };
+const listTripRequests = () =>
+  db
+    .prepare(
+      `SELECT id, name, email, destination, month, travelers, idea, created_at
+       FROM trip_requests ORDER BY id DESC LIMIT 200`
+    )
+    .all();
+
+const getTripRequest = (id) =>
+  db.prepare('SELECT id, name, email, destination, month, travelers, idea FROM trip_requests WHERE id = ?').get(id);
+
+const saveAdminEmail = ({ requestId, recipient, subject, message }) => {
+  const result = db
+    .prepare(
+      `INSERT INTO admin_emails (request_id, recipient, subject, message)
+       VALUES (?, ?, ?, ?)`
+    )
+    .run(requestId ?? null, recipient, subject, message);
+  return Number(result.lastInsertRowid);
+};
+
+module.exports = { db, saveTripRequest, listTripRequests, getTripRequest, saveAdminEmail };

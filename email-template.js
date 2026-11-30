@@ -100,4 +100,58 @@ const buildTripPlannerEmail = ({ name, email, destination, month, travelers, ide
   return { subject: `Nouvelle demande de voyage — ${destination}`, text, html };
 };
 
-module.exports = { buildTripPlannerEmail, escapeHtml };
+const buildAdminEmail = ({ name, subject, message }) => {
+  const safeName = escapeHtml(name);
+  const safeSubject = escapeHtml(subject);
+  const safeMessage = escapeHtml(message).replaceAll('\n', '<br />');
+
+  const text = `Bonjour ${name},\n\n${message}\n\nL'équipe Aurora Travels`;
+
+  const html = `<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${safeSubject}</title>
+</head>
+<body style="margin:0;padding:0;background-color:#f2f0fa;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f2f0fa;">
+    <tr>
+      <td align="center" style="padding:32px 16px;">
+        <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background-color:#ffffff;border-radius:20px;overflow:hidden;box-shadow:0 12px 40px rgba(30,20,80,0.10);">
+
+          <tr>
+            <td style="background-color:#4b2fa8;background-image:linear-gradient(110deg,#2aa99b 0%,#5b4be0 48%,#b3459c 100%);padding:34px 36px;">
+              <p style="margin:0 0 22px;font-family:Arial,Helvetica,sans-serif;font-size:22px;font-weight:bold;letter-spacing:-1px;color:#ffffff;">aurora<span style="color:#8ff7e2;">.</span></p>
+              <p style="margin:0 0 8px;font-family:Arial,Helvetica,sans-serif;font-size:11px;font-weight:bold;letter-spacing:2px;text-transform:uppercase;color:#bff6ec;">Un message pour vous</p>
+              <h1 style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:27px;line-height:1.25;color:#ffffff;">${safeSubject}</h1>
+            </td>
+          </tr>
+
+          <tr>
+            <td style="padding:32px 36px;">
+              <p style="margin:0 0 18px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.7;color:#191733;">Bonjour ${safeName},</p>
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;">
+                <tr><td style="padding:20px 22px;background-color:#f7f5fd;border-left:3px solid #8b7bff;border-radius:0 10px 10px 0;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.8;color:#3b3859;">${safeMessage}</td></tr>
+              </table>
+              <p style="margin:24px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.7;color:#191733;">À très bientôt,<br /><strong>L'équipe Aurora Travels</strong></p>
+            </td>
+          </tr>
+
+          <tr>
+            <td style="padding:22px 36px;background-color:#100e2a;">
+              <p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.6;color:#9d9abf;">Envoyé avec <span style="color:#8ff7e2;">amour</span> par Aurora Travels · Fait pour les lieux qui restent.</p>
+            </td>
+          </tr>
+
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+
+  return { subject, text, html };
+};
+
+module.exports = { buildTripPlannerEmail, buildAdminEmail, escapeHtml };
