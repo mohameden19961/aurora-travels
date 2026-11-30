@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Demande de voyage personnalisée Aurora." />
+  <title>Aurora — Plan my trip</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="aurora" aria-hidden="true">
+    <span class="orb orb-1"></span>
+    <span class="orb orb-2"></span>
+    <span class="orb orb-3"></span>
+    <span class="orb orb-4"></span>
+    <span class="stars"></span>
+  </div>
+
+  <main class="form-page">
+    <form class="planner-form" id="plannerForm" novalidate>
+      <div class="form-head">
+        <p class="section-label">Your next chapter</p>
+        <h1>Tell us where you<br /><span class="gradient-text">dream of going.</span></h1>
+        <p class="form-intro">Share a few details and our travel designers will craft a personal itinerary within 48 hours.</p>
+        <div class="form-points"><span>✓ Free consultation</span><span>✓ Tailored in 48 hours</span></div>
+      </div>
+
+      <div class="fields">
+        <label class="p-field"><span>Your name</span><input type="text" name="name" placeholder="Alex Morgan" required /></label>
+        <label class="p-field"><span>Email address</span><input type="email" name="email" placeholder="alex@example.com" required /></label>
+        <label class="p-field"><span>Dream destination</span>
+          <select name="destination" required>
+            <option value="">Choose a place</option>
+            <option>Santorini, Greece</option><option>Kyoto, Japan</option>
+            <option>Marrakech, Morocco</option><option>Patagonia, Chile</option>
+            <option>Bali, Indonesia</option><option>Iceland</option>
+            <option>Somewhere else…</option>
+          </select>
+        </label>
+        <label class="p-field"><span>Ideal month</span>
+          <select name="month" required>
+            <option value="">Pick a month</option>
+            <option>January</option><option>February</option><option>March</option>
+            <option>April</option><option>May</option><option>June</option>
+            <option>July</option><option>August</option><option>September</option>
+            <option>October</option><option>November</option><option>December</option>
+            <option>I'm flexible</option>
+          </select>
+        </label>
+        <label class="p-field"><span>Travelers</span>
+          <select name="travelers" required>
+            <option value="">Select</option><option>Just me</option><option>Two</option>
+            <option>Family (3–4)</option><option>Group (5+)</option>
+          </select>
+        </label>
+        <label class="p-field full idea-field">
+          <span>Describe your idea</span>
+          <textarea name="idea" id="ideaField" rows="5" maxlength="1200" placeholder="Tell us about the feeling you're after, the places you want to see, your budget and any celebrations…" required></textarea>
+          <small class="field-hint">The more you share, the closer we get to your perfect trip.</small>
+          <small class="field-count" id="ideaCount">0 / 1200</small>
+        </label>
+        <button class="btn btn-primary full submit-btn" type="submit" id="submitBtn">Send my trip request <span aria-hidden="true">→</span></button>
+        <p class="form-status" id="formStatus" role="status" aria-live="polite"></p>
+      </div>
+    </form>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

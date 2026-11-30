@@ -1,0 +1,76 @@
+require('dotenv').config();
+
+const express = require('express');
+const nodemailer = require('nodemailer');
+const { buildTripPlannerEmail } = require('./email-template');
+const { saveTripRequest } = require('./db');
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+app.use(express.json());
+app.use(express.static('public'));
+
+const transporter = nodemailer.createTransport({
+  service: 'gmail',
+  auth: {
+    user: process.env.GMAIL_USER,
+    pass: process.env.GMAIL_APP_PASSWORD,
+  },
+});
+
+app.post('/api/trip-planner', async (req, res) => {
+  const { name, email, destination, month, travelers, idea } = req.body || {};
+
+  if (!name || !email || !destination || !month || !travelers) {
+    return res.status(400).json({ ok: false, message: 'Please complete all required fields.' });
+  }
+
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return res.status(400).json({ ok: false, message: 'Please enter a valid email address.' });
+  }
+
+  let requestId;
+  try {
+    requestId = saveTripRequest({ name, email, destination, month, travelers, idea });
+  } catch (error) {
+    console.error('Database insert failed:', error.message);
+    return res.status(500).json({ ok: false, message: 'We could not save your request. Please try again.' });
+  }
+
+  const template = buildTripPlannerEmail({ name, email, destination, month, travelers, idea });
+
+  const mail = {
+    from: `"Aurora Trip Planner" <${process.env.GMAIL_USER}>`,
+    to: process.env.GMAIL_USER,
+    replyTo: email,
+    subject: template.subject,
+    text: template.text,
+    html: template.html,
+  };
+
+  try {
+    await transporter.sendMail(mail);
+    return res.json({ ok: true, id: requestId, message: 'Your journey is in motion. We will be in touch shortly.' });
+  } catch (error) {
+    console.error('Mail delivery failed:', error.message);
+    return res.status(502).json({
+      ok: false,
+      message: 'We could not send your request right now. Please try again in a moment.',
+    });
+  }
+});
+
+app.get('/api/health', (_req, res) => res.json({ ok: true }));
+
+app.use((error, _req, res, _next) => {
+  if (error instanceof SyntaxError && 'body' in error) {
+    return res.status(400).json({ ok: false, message: 'Invalid request format.' });
+  }
+  console.error('Unexpected error:', error.message);
+  return res.status(500).json({ ok: false, message: 'Something went wrong.' });
+});
+
+app.listen(PORT, () => {
+  console.log(`Aurora Travels running at http://localhost:${PORT}`);
+});

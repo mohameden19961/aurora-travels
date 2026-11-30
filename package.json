@@ -1,0 +1,19 @@
+{
+  "name": "aurora-travels",
+  "version": "1.0.0",
+  "description": "Aurora — inspired travel agency landing page with a Nodemailer trip planner",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "keywords": ["travel", "landing-page", "nodemailer"],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "nodemailer": "^10.6.2"
+  }
+}
