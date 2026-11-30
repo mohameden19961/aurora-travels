@@ -6,6 +6,11 @@ const previewCard = document.getElementById('previewCard');
 const countLabel = document.getElementById('requestCount');
 const subjectInput = document.getElementById('subjectInput');
 const messageInput = document.getElementById('messageInput');
+const broadcastBtn = document.getElementById('broadcastBtn');
+const broadcastStatus = document.getElementById('broadcastStatus');
+const broadcastSubject = document.getElementById('broadcastSubject');
+const broadcastMessage = document.getElementById('broadcastMessage');
+const broadcastCount = document.getElementById('broadcastCount');
 
 let requests = [];
 
@@ -49,6 +54,14 @@ const loadRequests = async () => {
     select.innerHTML = '<option value="">Impossible de charger la base</option>';
     setStatus('Impossible de charger les demandes.', 'error');
   }
+
+  try {
+    const response = await fetch('/api/admin/recipients');
+    const result = await response.json();
+    broadcastCount.textContent = `${result.count} destinataire${result.count > 1 ? 's' : ''}`;
+  } catch {
+    broadcastCount.textContent = 'Destinataires indisponibles';
+  }
 };
 
 select.addEventListener('change', () => {
@@ -85,6 +98,39 @@ form.addEventListener('submit', async (event) => {
   } finally {
     sendBtn.disabled = false;
     sendBtn.innerHTML = "Envoyer l'email <span aria-hidden=\"true\">→</span>";
+  }
+});
+
+const setBroadcastStatus = (message, type) => {
+  broadcastStatus.className = type ? `form-status ${type}` : 'form-status';
+  broadcastStatus.textContent = message;
+};
+
+broadcastBtn.addEventListener('click', async () => {
+  if (!broadcastSubject.value.trim() || !broadcastMessage.value.trim()) {
+    return setBroadcastStatus('Renseignez un objet et un message.', 'error');
+  }
+
+  setBroadcastStatus('Envoi groupé en cours…', '');
+  broadcastBtn.disabled = true;
+  broadcastBtn.textContent = 'Envoi en cours…';
+
+  try {
+    const response = await fetch('/api/admin/send-broadcast', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        subject: broadcastSubject.value.trim(),
+        message: broadcastMessage.value.trim(),
+      }),
+    });
+    const result = await response.json();
+    setBroadcastStatus(result.message || "L'envoi groupé a échoué.", result.ok ? 'success' : 'error');
+  } catch {
+    setBroadcastStatus('Serveur inaccessible.', 'error');
+  } finally {
+    broadcastBtn.disabled = false;
+    broadcastBtn.innerHTML = 'Envoyer à tous <span aria-hidden="true">→</span>';
   }
 });
 

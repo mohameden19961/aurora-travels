@@ -3,7 +3,7 @@ require('dotenv').config();
 const express = require('express');
 const nodemailer = require('nodemailer');
 const { buildTripPlannerEmail, buildAdminEmail } = require('./email-template');
-const { saveTripRequest, listTripRequests, getTripRequest, saveAdminEmail } = require('./db');
+const { saveTripRequest, listTripRequests, listRecipientEmails, getTripRequest, saveAdminEmail } = require('./db');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -97,6 +97,55 @@ app.post('/api/admin/send-email', async (req, res) => {
   } catch (error) {
     console.error('Admin mail delivery failed:', error.message);
     return res.status(502).json({ ok: false, message: "L'envoi a échoué. Réessayez dans un instant." });
+  }
+});
+
+app.get('/api/admin/recipients', (_req, res) => {
+  const emails = listRecipientEmails();
+  res.json({ ok: true, count: emails.length, emails });
+});
+
+app.post('/api/admin/send-broadcast', async (req, res) => {
+  const { subject, message } = req.body || {};
+
+  if (!String(subject || '').trim() || !String(message || '').trim()) {
+    return res.status(400).json({ ok: false, message: 'Renseignez un objet et un message.' });
+  }
+
+  const recipients = listRecipientEmails();
+  if (recipients.length === 0) {
+    return res.status(400).json({ ok: false, message: 'Aucun destinataire enregistré dans la base de données.' });
+  }
+  if (recipients.length > 400) {
+    return res.status(413).json({ ok: false, message: 'Trop de destinataires pour un envoi groupé.' });
+  }
+
+  const template = buildAdminEmail({
+    name: 'tous nos voyageurs',
+    subject: String(subject).trim(),
+    message: String(message).trim(),
+  });
+
+  try {
+    await transporter.sendMail({
+      from: `"Aurora Travels" <${process.env.GMAIL_USER}>`,
+      to: process.env.GMAIL_USER,
+      bcc: recipients.join(', '),
+      replyTo: process.env.GMAIL_USER,
+      subject: template.subject,
+      text: template.text,
+      html: template.html,
+    });
+    const id = saveAdminEmail({
+      requestId: null,
+      recipient: `Groupe (${recipients.length})`,
+      subject: template.subject,
+      message: String(message).trim(),
+    });
+    return res.json({ ok: true, id, count: recipients.length, message: `Email groupé envoyé à ${recipients.length} voyageur(s).` });
+  } catch (error) {
+    console.error('Broadcast mail delivery failed:', error.message);
+    return res.status(502).json({ ok: false, message: "L'envoi groupé a échoué. Réessayez dans un instant." });
   }
 });
 

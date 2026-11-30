@@ -19,6 +19,7 @@
   </div>
 
   <main class="form-page">
+    <div class="admin-stack">
     <form class="admin-panel" id="adminForm" novalidate>
       <div class="form-head">
         <p class="section-label">Espace admin</p>
@@ -60,6 +61,22 @@
         <p class="form-status" id="adminStatus" role="status" aria-live="polite"></p>
       </div>
     </form>
+
+    <section class="broadcast-panel">
+      <div class="form-head">
+        <p class="section-label">Envoi groupé</p>
+        <h2>Un message à <span class="gradient-text">tous les voyageurs.</span></h2>
+        <p class="form-intro">Les adresses sont masquées : chaque voyageur reçoit le même email en copie cachée.</p>
+        <div class="form-points"><span id="broadcastCount">0 destinataires</span></div>
+      </div>
+      <div class="fields">
+        <label class="p-field full"><span>Objet</span><input type="text" id="broadcastSubject" value="Des nouvelles d'Aurora pour vous" required /></label>
+        <label class="p-field full"><span>Message</span><textarea id="broadcastMessage" rows="5" placeholder="Bonjour à tous…" required></textarea></label>
+        <button class="btn btn-primary full submit-btn" type="button" id="broadcastBtn">Envoyer à tous <span aria-hidden="true">→</span></button>
+        <p class="form-status" id="broadcastStatus" role="status" aria-live="polite"></p>
+      </div>
+    </section>
+    </div>
   </main>
 
   <script src="admin.js"></script>

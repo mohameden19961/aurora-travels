@@ -50,6 +50,15 @@ const listTripRequests = () =>
 const getTripRequest = (id) =>
   db.prepare('SELECT id, name, email, destination, month, travelers, idea FROM trip_requests WHERE id = ?').get(id);
 
+const listRecipientEmails = () =>
+  db
+    .prepare(
+      `SELECT DISTINCT email FROM trip_requests
+       WHERE email IS NOT NULL AND TRIM(email) <> '' ORDER BY email`
+    )
+    .all()
+    .map((row) => row.email);
+
 const saveAdminEmail = ({ requestId, recipient, subject, message }) => {
   const result = db
     .prepare(
@@ -60,4 +69,11 @@ const saveAdminEmail = ({ requestId, recipient, subject, message }) => {
   return Number(result.lastInsertRowid);
 };
 
-module.exports = { db, saveTripRequest, listTripRequests, getTripRequest, saveAdminEmail };
+module.exports = {
+  db,
+  saveTripRequest,
+  listTripRequests,
+  listRecipientEmails,
+  getTripRequest,
+  saveAdminEmail,
+};
