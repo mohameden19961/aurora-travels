@@ -11,8 +11,14 @@ const broadcastStatus = document.getElementById('broadcastStatus');
 const broadcastSubject = document.getElementById('broadcastSubject');
 const broadcastMessage = document.getElementById('broadcastMessage');
 const broadcastCount = document.getElementById('broadcastCount');
+const crudForm = document.getElementById('crudForm');
+const crudSubmit = document.getElementById('crudSubmit');
+const crudCancel = document.getElementById('crudCancel');
+const crudStatus = document.getElementById('crudStatus');
+const recordsList = document.getElementById('recordsList');
 
 let requests = [];
+let editingId = null;
 
 const setStatus = (message, type) => {
   status.className = type ? `form-status ${type}` : 'form-status';
@@ -32,12 +38,89 @@ const showPreview = (request) => {
   previewCard.hidden = false;
 };
 
+const setCrudStatus = (message, type) => {
+  crudStatus.className = type ? `form-status ${type}` : 'form-status';
+  crudStatus.textContent = message;
+};
+
+const resetCrudForm = () => {
+  crudForm.reset();
+  editingId = null;
+  crudSubmit.textContent = 'Ajouter le voyageur';
+  crudCancel.hidden = true;
+};
+
+const renderRecords = () => {
+  if (requests.length === 0) {
+    recordsList.innerHTML = '<p class="records-empty">Aucune demande enregistrée.</p>';
+    return;
+  }
+
+  recordsList.innerHTML = '';
+  requests.forEach((request) => {
+    const row = document.createElement('div');
+    row.className = 'record-row';
+
+    const info = document.createElement('div');
+    info.className = 'record-info';
+    const name = document.createElement('strong');
+    name.textContent = request.name;
+    const meta = document.createElement('small');
+    meta.textContent = `${request.email} · ${request.destination}`;
+    info.append(name, meta);
+
+    const actions = document.createElement('div');
+    actions.className = 'record-actions';
+
+    const editButton = document.createElement('button');
+    editButton.type = 'button';
+    editButton.textContent = 'Modifier';
+    editButton.addEventListener('click', () => {
+      editingId = request.id;
+      crudForm.elements.name.value = request.name;
+      crudForm.elements.email.value = request.email;
+      crudForm.elements.destination.value = request.destination;
+      crudForm.elements.month.value = request.month;
+      crudForm.elements.travelers.value = request.travelers;
+      crudForm.elements.idea.value = request.idea || '';
+      crudSubmit.textContent = 'Enregistrer';
+      crudCancel.hidden = false;
+      setCrudStatus('', '');
+      crudForm.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+
+    const deleteButton = document.createElement('button');
+    deleteButton.type = 'button';
+    deleteButton.className = 'delete-btn';
+    deleteButton.textContent = 'Supprimer';
+    deleteButton.addEventListener('click', async () => {
+      if (!window.confirm(`Supprimer ${request.name} (${request.email}) ?`)) return;
+      try {
+        const response = await fetch(`/api/admin/requests/${request.id}`, { method: 'DELETE' });
+        const result = await response.json();
+        if (!result.ok) throw new Error(result.message);
+        if (editingId === request.id) resetCrudForm();
+        await loadRequests();
+        setCrudStatus(result.message, 'success');
+      } catch (error) {
+        setCrudStatus(error.message || 'Suppression impossible.', 'error');
+      }
+    });
+
+    actions.append(editButton, deleteButton);
+    row.append(info, actions);
+    recordsList.append(row);
+  });
+};
+
 const loadRequests = async () => {
   try {
     const response = await fetch('/api/admin/requests');
     const result = await response.json();
     requests = result.requests || [];
     countLabel.textContent = `${requests.length} demande${requests.length > 1 ? 's' : ''}`;
+    showPreview(null);
+    renderRecords();
 
     select.innerHTML = '<option value="">Choisir un voyageur…</option>';
     requests.forEach((request) => {
@@ -131,6 +214,34 @@ broadcastBtn.addEventListener('click', async () => {
   } finally {
     broadcastBtn.disabled = false;
     broadcastBtn.innerHTML = 'Envoyer à tous <span aria-hidden="true">→</span>';
+  }
+});
+
+crudCancel.addEventListener('click', resetCrudForm);
+
+crudForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const payload = Object.fromEntries(new FormData(crudForm));
+  if (['name', 'email', 'destination', 'month', 'travelers'].some((key) => !String(payload[key] || '').trim())) {
+    return setCrudStatus('Renseignez tous les champs obligatoires.', 'error');
+  }
+
+  crudSubmit.disabled = true;
+  try {
+    const response = await fetch(editingId ? `/api/admin/requests/${editingId}` : '/api/admin/requests', {
+      method: editingId ? 'PUT' : 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const result = await response.json();
+    if (!result.ok) throw new Error(result.message || 'Opération impossible.');
+    resetCrudForm();
+    await loadRequests();
+    setCrudStatus(result.message, 'success');
+  } catch (error) {
+    setCrudStatus(error.message || 'Opération impossible.', 'error');
+  } finally {
+    crudSubmit.disabled = false;
   }
 });
 

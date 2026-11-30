@@ -76,6 +76,35 @@
         <p class="form-status" id="broadcastStatus" role="status" aria-live="polite"></p>
       </div>
     </section>
+
+    <section class="crud-panel">
+      <div class="form-head">
+        <p class="section-label">Base de données</p>
+        <h2>Gérer les <span class="gradient-text">voyageurs.</span></h2>
+        <p class="form-intro">Ajoutez, modifiez ou supprimez une demande enregistrée dans SQLite.</p>
+      </div>
+
+      <div class="crud-body">
+        <form class="fields" id="crudForm" novalidate>
+          <label class="p-field"><span>Nom</span><input type="text" name="name" placeholder="Alex Morgan" required /></label>
+          <label class="p-field"><span>Email</span><input type="email" name="email" placeholder="alex@example.com" required /></label>
+          <label class="p-field"><span>Destination</span><input type="text" name="destination" placeholder="Kyoto, Japan" required /></label>
+          <label class="p-field"><span>Mois</span><input type="text" name="month" placeholder="June" required /></label>
+          <label class="p-field"><span>Voyageurs</span><input type="text" name="travelers" placeholder="Two" required /></label>
+          <label class="p-field"><span>Idée</span><input type="text" name="idea" placeholder="Votre idée de voyage" /></label>
+          <div class="crud-actions full">
+            <button class="btn btn-primary" type="submit" id="crudSubmit">Ajouter le voyageur</button>
+            <button class="btn btn-ghost" type="button" id="crudCancel" hidden>Annuler</button>
+          </div>
+          <p class="form-status" id="crudStatus" role="status" aria-live="polite"></p>
+        </form>
+
+        <div class="records">
+          <p class="preview-label">Demandes enregistrées</p>
+          <div id="recordsList" class="records-list"><p class="records-empty">Chargement…</p></div>
+        </div>
+      </div>
+    </section>
     </div>
   </main>
 

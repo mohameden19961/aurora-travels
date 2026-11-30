@@ -50,6 +50,22 @@ const listTripRequests = () =>
 const getTripRequest = (id) =>
   db.prepare('SELECT id, name, email, destination, month, travelers, idea FROM trip_requests WHERE id = ?').get(id);
 
+const updateTripRequest = (id, { name, email, destination, month, travelers, idea }) => {
+  const result = db
+    .prepare(
+      `UPDATE trip_requests
+       SET name = ?, email = ?, destination = ?, month = ?, travelers = ?, idea = ?
+       WHERE id = ?`
+    )
+    .run(name, email, destination, month, travelers, idea || '', id);
+  return Number(result.changes);
+};
+
+const deleteTripRequest = (id) => {
+  const result = db.prepare('DELETE FROM trip_requests WHERE id = ?').run(id);
+  return Number(result.changes);
+};
+
 const listRecipientEmails = () =>
   db
     .prepare(
@@ -75,5 +91,7 @@ module.exports = {
   listTripRequests,
   listRecipientEmails,
   getTripRequest,
+  updateTripRequest,
+  deleteTripRequest,
   saveAdminEmail,
 };

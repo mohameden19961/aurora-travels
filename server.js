@@ -3,7 +3,15 @@ require('dotenv').config();
 const express = require('express');
 const nodemailer = require('nodemailer');
 const { buildTripPlannerEmail, buildAdminEmail } = require('./email-template');
-const { saveTripRequest, listTripRequests, listRecipientEmails, getTripRequest, saveAdminEmail } = require('./db');
+const {
+  saveTripRequest,
+  listTripRequests,
+  listRecipientEmails,
+  getTripRequest,
+  updateTripRequest,
+  deleteTripRequest,
+  saveAdminEmail,
+} = require('./db');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -18,6 +26,20 @@ const transporter = nodemailer.createTransport({
     pass: process.env.GMAIL_APP_PASSWORD,
   },
 });
+
+const validRequestPayload = (body) => {
+  const { name, email, destination, month, travelers, idea } = body || {};
+  if (!name || !email || !destination || !month || !travelers) return null;
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return null;
+  return {
+    name: String(name).trim(),
+    email: String(email).trim(),
+    destination: String(destination).trim(),
+    month: String(month).trim(),
+    travelers: String(travelers).trim(),
+    idea: String(idea || '').trim(),
+  };
+};
 
 app.post('/api/trip-planner', async (req, res) => {
   const { name, email, destination, month, travelers, idea } = req.body || {};
@@ -63,6 +85,36 @@ app.post('/api/trip-planner', async (req, res) => {
 
 app.get('/api/admin/requests', (_req, res) => {
   res.json({ ok: true, requests: listTripRequests() });
+});
+
+app.post('/api/admin/requests', (req, res) => {
+  const payload = validRequestPayload(req.body);
+  if (!payload) {
+    return res.status(400).json({ ok: false, message: 'Données invalides : nom, email, destination, mois et voyageurs sont requis.' });
+  }
+  const id = saveTripRequest(payload);
+  return res.status(201).json({ ok: true, id, message: 'Voyageur ajouté.' });
+});
+
+app.put('/api/admin/requests/:id', (req, res) => {
+  const id = Number(req.params.id);
+  if (!getTripRequest(id)) {
+    return res.status(404).json({ ok: false, message: 'Voyageur introuvable.' });
+  }
+  const payload = validRequestPayload(req.body);
+  if (!payload) {
+    return res.status(400).json({ ok: false, message: 'Données invalides : nom, email, destination, mois et voyageurs sont requis.' });
+  }
+  updateTripRequest(id, payload);
+  return res.json({ ok: true, id, message: 'Voyageur mis à jour.' });
+});
+
+app.delete('/api/admin/requests/:id', (req, res) => {
+  const id = Number(req.params.id);
+  if (deleteTripRequest(id) === 0) {
+    return res.status(404).json({ ok: false, message: 'Voyageur introuvable.' });
+  }
+  return res.json({ ok: true, message: 'Voyageur supprimé.' });
 });
 
 app.post('/api/admin/send-email', async (req, res) => {
