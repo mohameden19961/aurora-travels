@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Créez votre compte Aurora et confirmez votre email." />
+  <title>Aurora — Créer un compte</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="aurora" aria-hidden="true">
+    <span class="orb orb-1"></span>
+    <span class="orb orb-2"></span>
+    <span class="orb orb-3"></span>
+    <span class="orb orb-4"></span>
+    <span class="stars"></span>
+  </div>
+
+  <main class="form-page">
+    <div class="auth-panel">
+      <div class="form-head">
+        <p class="section-label">Inscription</p>
+        <h1>Créez votre<br /><span class="gradient-text">compte Aurora.</span></h1>
+        <p class="form-intro">Inscrivez-vous en quelques secondes. Un code à 6 chiffres vous sera envoyé par email pour confirmer votre adresse.</p>
+        <div class="form-points"><span>✓ Vérification par email</span><span>✓ Code valable 10 min</span></div>
+      </div>
+
+      <form class="fields auth-fields" id="registerForm" novalidate>
+        <label class="p-field full"><span>Nom complet</span><input type="text" name="name" autocomplete="name" placeholder="Alex Morgan" required /></label>
+        <label class="p-field full"><span>Email</span><input type="email" name="email" autocomplete="email" placeholder="alex@example.com" required /></label>
+        <label class="p-field full"><span>Mot de passe</span><input type="password" name="password" autocomplete="new-password" placeholder="8 caractères minimum" minlength="8" required /></label>
+        <label class="p-field full"><span>Confirmer le mot de passe</span><input type="password" name="confirm" autocomplete="new-password" placeholder="Répétez le mot de passe" minlength="8" required /></label>
+        <button class="btn btn-primary full submit-btn" type="submit" id="registerBtn">Créer mon compte <span aria-hidden="true">→</span></button>
+        <p class="form-status full" id="registerStatus" role="status" aria-live="polite"></p>
+      </form>
+
+      <form class="fields auth-fields" id="otpForm" novalidate hidden>
+        <p class="auth-note full" id="otpIntro">
+          Un code à 6 chiffres a été envoyé à <strong id="otpEmail">votre adresse</strong>.
+          Il expire dans <strong id="otpTimer">10:00</strong>.
+        </p>
+        <label class="p-field full">
+          <span>Code de vérification</span>
+          <input class="otp-input" type="text" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="\d{6}" placeholder="000000" required />
+        </label>
+        <button class="btn btn-primary full submit-btn" type="submit" id="verifyBtn">Vérifier mon email <span aria-hidden="true">→</span></button>
+        <div class="auth-actions full">
+          <button class="btn btn-ghost" type="button" id="resendBtn">Renvoyer le code</button>
+        </div>
+        <p class="form-status full" id="otpStatus" role="status" aria-live="polite"></p>
+      </form>
+
+      <p class="auth-switch"><a href="/">← Retour au formulaire de voyage</a></p>
+    </div>
+  </main>
+
+  <script src="signup.js"></script>
+</body>
+</html>

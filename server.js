@@ -1,8 +1,9 @@
 require('dotenv').config();
 
+const crypto = require('crypto');
 const express = require('express');
 const nodemailer = require('nodemailer');
-const { buildTripPlannerEmail, buildAdminEmail } = require('./email-template');
+const { buildTripPlannerEmail, buildAdminEmail, buildOtpEmail } = require('./email-template');
 const {
   saveTripRequest,
   listTripRequests,
@@ -11,6 +12,14 @@ const {
   updateTripRequest,
   deleteTripRequest,
   saveAdminEmail,
+  getUserByEmail,
+  createUser,
+  updateUserPending,
+  markUserVerified,
+  replaceOtp,
+  getActiveOtp,
+  incrementOtpAttempts,
+  consumeOtp,
 } = require('./db');
 
 const app = express();
@@ -26,6 +35,25 @@ const transporter = nodemailer.createTransport({
     pass: process.env.GMAIL_APP_PASSWORD,
   },
 });
+
+const OTP_TTL_MS = 10 * 60 * 1000;
+const OTP_MAX_ATTEMPTS = 5;
+const validEmail = (value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+
+const hashPassword = (password) => {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const derived = crypto.scryptSync(password, salt, 64).toString('hex');
+  return `${salt}:${derived}`;
+};
+
+const generateOtp = () => String(crypto.randomInt(0, 1_000_000)).padStart(6, '0');
+const hashOtp = (code) => crypto.createHash('sha256').update(code).digest('hex');
+
+const safeEqualHex = (a, b) => {
+  const left = Buffer.from(String(a), 'hex');
+  const right = Buffer.from(String(b), 'hex');
+  return left.length === right.length && crypto.timingSafeEqual(left, right);
+};
 
 const validRequestPayload = (body) => {
   const { name, email, destination, month, travelers, idea } = body || {};
@@ -198,6 +226,143 @@ app.post('/api/admin/send-broadcast', async (req, res) => {
   } catch (error) {
     console.error('Broadcast mail delivery failed:', error.message);
     return res.status(502).json({ ok: false, message: "L'envoi groupé a échoué. Réessayez dans un instant." });
+  }
+});
+
+const sendOtpEmail = async ({ name, email, code }) => {
+  const template = buildOtpEmail({ name, code, expiresMinutes: OTP_TTL_MS / 60000 });
+  await transporter.sendMail({
+    from: `"Aurora Travels" <${process.env.GMAIL_USER}>`,
+    to: email,
+    replyTo: process.env.GMAIL_USER,
+    subject: template.subject,
+    text: template.text,
+    html: template.html,
+  });
+};
+
+const issueOtp = async ({ name, email }) => {
+  const code = generateOtp();
+  const expiresAt = Date.now() + OTP_TTL_MS;
+  replaceOtp({ email, codeHash: hashOtp(code), expiresAt });
+  await sendOtpEmail({ name, email, code });
+  return expiresAt;
+};
+
+app.post('/api/auth/register', async (req, res) => {
+  const { name, email, password } = req.body || {};
+  const cleanName = String(name || '').trim();
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  const cleanPassword = String(password || '');
+
+  if (!cleanName) {
+    return res.status(400).json({ ok: false, message: 'Indiquez votre nom.' });
+  }
+  if (!validEmail(cleanEmail)) {
+    return res.status(400).json({ ok: false, message: 'Adresse email invalide.' });
+  }
+  if (cleanPassword.length < 8) {
+    return res.status(400).json({ ok: false, message: 'Le mot de passe doit contenir au moins 8 caractères.' });
+  }
+
+  const existingUser = getUserByEmail(cleanEmail);
+  if (existingUser && existingUser.verified) {
+    return res.status(409).json({ ok: false, message: 'Cette adresse est déjà inscrite et vérifiée.' });
+  }
+
+  try {
+    if (existingUser) {
+      updateUserPending(existingUser.id, { name: cleanName, passwordHash: hashPassword(cleanPassword) });
+    } else {
+      createUser({ name: cleanName, email: cleanEmail, passwordHash: hashPassword(cleanPassword) });
+    }
+  } catch (error) {
+    console.error('User upsert failed:', error.message);
+    return res.status(500).json({ ok: false, message: "L'inscription a échoué. Réessayez." });
+  }
+
+  try {
+    const expiresAt = await issueOtp({ name: cleanName, email: cleanEmail });
+    return res.json({
+      ok: true,
+      email: cleanEmail,
+      expiresAt,
+      message: 'Un code à 6 chiffres vient de vous être envoyé. Il expire dans 10 minutes.',
+    });
+  } catch (error) {
+    console.error('OTP mail delivery failed:', error.message);
+    return res.status(502).json({ ok: false, message: "Impossible d'envoyer le code de vérification. Réessayez dans un instant." });
+  }
+});
+
+app.post('/api/auth/verify-otp', (req, res) => {
+  const { email, code } = req.body || {};
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  const cleanCode = String(code || '').trim();
+
+  if (!validEmail(cleanEmail)) {
+    return res.status(400).json({ ok: false, message: 'Adresse email invalide.' });
+  }
+  if (!/^\d{6}$/.test(cleanCode)) {
+    return res.status(400).json({ ok: false, message: 'Le code doit contenir 6 chiffres.' });
+  }
+
+  const user = getUserByEmail(cleanEmail);
+  if (!user) {
+    return res.status(404).json({ ok: false, message: 'Aucune inscription trouvée pour cette adresse.' });
+  }
+  if (user.verified) {
+    return res.json({ ok: true, email: cleanEmail, message: 'Votre compte est déjà vérifié.' });
+  }
+
+  const otp = getActiveOtp(cleanEmail);
+  if (!otp) {
+    return res.status(400).json({ ok: false, message: 'Aucun code actif. Demandez un nouveau code.' });
+  }
+  if (Date.now() > otp.expires_at) {
+    consumeOtp(otp.id);
+    return res.status(410).json({ ok: false, message: 'Ce code a expiré. Demandez un nouveau code.' });
+  }
+  if (otp.attempts >= OTP_MAX_ATTEMPTS) {
+    return res.status(429).json({ ok: false, message: 'Trop de tentatives. Demandez un nouveau code.' });
+  }
+
+  if (!safeEqualHex(hashOtp(cleanCode), otp.code_hash)) {
+    incrementOtpAttempts(otp.id);
+    const remaining = Math.max(0, OTP_MAX_ATTEMPTS - (otp.attempts + 1));
+    return res.status(400).json({ ok: false, message: `Code incorrect. ${remaining} tentative(s) restante(s).` });
+  }
+
+  consumeOtp(otp.id);
+  markUserVerified(cleanEmail);
+  return res.json({ ok: true, email: cleanEmail, message: 'Email vérifié. Votre inscription est confirmée !' });
+});
+
+app.post('/api/auth/resend-otp', async (req, res) => {
+  const cleanEmail = String(req.body?.email || '').trim().toLowerCase();
+  if (!validEmail(cleanEmail)) {
+    return res.status(400).json({ ok: false, message: 'Adresse email invalide.' });
+  }
+
+  const user = getUserByEmail(cleanEmail);
+  if (!user) {
+    return res.status(404).json({ ok: false, message: 'Aucune inscription trouvée pour cette adresse.' });
+  }
+  if (user.verified) {
+    return res.status(409).json({ ok: false, message: 'Ce compte est déjà vérifié.' });
+  }
+
+  try {
+    const expiresAt = await issueOtp({ name: user.name, email: cleanEmail });
+    return res.json({
+      ok: true,
+      email: cleanEmail,
+      expiresAt,
+      message: 'Un nouveau code vous a été envoyé. Il expire dans 10 minutes.',
+    });
+  } catch (error) {
+    console.error('OTP resend failed:', error.message);
+    return res.status(502).json({ ok: false, message: "Impossible d'envoyer un nouveau code. Réessayez dans un instant." });
   }
 });
 

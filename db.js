@@ -26,7 +26,28 @@ db.exec(`
     subject TEXT NOT NULL,
     message TEXT NOT NULL,
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
-  )
+  );
+
+  CREATE TABLE IF NOT EXISTS users (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    email TEXT NOT NULL UNIQUE,
+    password_hash TEXT NOT NULL,
+    verified INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+
+  CREATE TABLE IF NOT EXISTS otp_codes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    email TEXT NOT NULL,
+    code_hash TEXT NOT NULL,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    consumed INTEGER NOT NULL DEFAULT 0,
+    expires_at INTEGER NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_otp_codes_email ON otp_codes (email, consumed)
 `);
 
 const saveTripRequest = ({ name, email, destination, month, travelers, idea }) => {
@@ -85,6 +106,51 @@ const saveAdminEmail = ({ requestId, recipient, subject, message }) => {
   return Number(result.lastInsertRowid);
 };
 
+const getUserByEmail = (email) =>
+  db
+    .prepare('SELECT id, name, email, password_hash, verified, created_at FROM users WHERE email = ?')
+    .get(email);
+
+const createUser = ({ name, email, passwordHash }) => {
+  const result = db
+    .prepare('INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)')
+    .run(name, email, passwordHash);
+  return Number(result.lastInsertRowid);
+};
+
+const updateUserPending = (id, { name, passwordHash }) => {
+  db.prepare('UPDATE users SET name = ?, password_hash = ?, verified = 0 WHERE id = ?')
+    .run(name, passwordHash, id);
+};
+
+const markUserVerified = (email) => {
+  db.prepare('UPDATE users SET verified = 1 WHERE email = ?').run(email);
+};
+
+const replaceOtp = ({ email, codeHash, expiresAt }) => {
+  db.prepare('UPDATE otp_codes SET consumed = 1 WHERE email = ? AND consumed = 0').run(email);
+  const result = db
+    .prepare('INSERT INTO otp_codes (email, code_hash, expires_at) VALUES (?, ?, ?)')
+    .run(email, codeHash, expiresAt);
+  return Number(result.lastInsertRowid);
+};
+
+const getActiveOtp = (email) =>
+  db
+    .prepare(
+      `SELECT id, email, code_hash, attempts, consumed, expires_at
+       FROM otp_codes WHERE email = ? AND consumed = 0 ORDER BY id DESC LIMIT 1`
+    )
+    .get(email);
+
+const incrementOtpAttempts = (id) => {
+  db.prepare('UPDATE otp_codes SET attempts = attempts + 1 WHERE id = ?').run(id);
+};
+
+const consumeOtp = (id) => {
+  db.prepare('UPDATE otp_codes SET consumed = 1 WHERE id = ?').run(id);
+};
+
 module.exports = {
   db,
   saveTripRequest,
@@ -94,4 +160,12 @@ module.exports = {
   updateTripRequest,
   deleteTripRequest,
   saveAdminEmail,
+  getUserByEmail,
+  createUser,
+  updateUserPending,
+  markUserVerified,
+  replaceOtp,
+  getActiveOtp,
+  incrementOtpAttempts,
+  consumeOtp,
 };
